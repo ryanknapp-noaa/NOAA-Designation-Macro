@@ -173,6 +173,14 @@
         </div>
       </div>
 
+      <div class="checkbox-row" style="background:#eef4ff;border-color:#c7d8f5;">
+        <input type="checkbox" id="f-cpc" checked>
+        <div>
+          <div class="ct-label">CC CPC – Officer Personnel File</div>
+          <div class="ct-hint">Leave checked for NOAA Corps officers. Uncheck for civilians (no CPC cc). Unchecks automatically if Rank / Civilian looks like a civilian title; you can still override it.</div>
+        </div>
+      </div>
+
       <label>Additional CC (optional)</label>
       <input type="text" id="f-cc" placeholder="e.g. LT Smith, Squadron Ops">
       <div class="hint">One entry, or separate multiple with a comma. Added below the standard cc lines on the letters.</div>
@@ -308,6 +316,17 @@ function esc(s) {
   return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+(function () {
+  let touched = false;
+  const cpc = document.getElementById('f-cpc'), rank = document.getElementById('f-rank');
+  if (!cpc || !rank) return;
+  cpc.addEventListener('change', function () { touched = true; });
+  rank.addEventListener('input', function () {
+    if (touched) return;
+    cpc.checked = !/^\s*(civilian|civ|mr|mrs|ms|miss|mx|dr)\.?\s*$/i.test(rank.value);
+  });
+})();
+
 function ccBlock(baseLines, extraCc) {
   const lines = baseLines.slice();
   if (extraCc) {
@@ -357,7 +376,7 @@ function buildDesignationLetter(f, rankName, positionTitle) {
       <p>You have completed the requirements set forth in the Aircraft Operations Center (AOC) Operations Manual and have demonstrated that you possess the judgment, initiative, and skill to ensure successful accomplishment of the assigned missions. The responsibilities which accompany this designation are extremely important.</p>
       <p>I have every confidence that you will execute your responsibilities in a manner that reflects credit on yourself, AOC, and the National Oceanic and Atmospheric Administration. Congratulations!</p>
     </div>
-    <div class="memo-cc">${ccBlock(['CPC – Officer Personnel File', 'AOC – Flight Section'], f.extraCc)}</div>
+    <div class="memo-cc">${ccBlock((f.includeCpc === false ? [] : ['CPC – Officer Personnel File']).concat(['AOC – Flight Section']), f.extraCc)}</div>
     <img class="letter-corner-seal" src="${ASSETS.noaa_seal}" alt="NOAA seal">
   </div>`;
 }
@@ -432,6 +451,7 @@ function generate() {
     aircraft: $('f-aircraft').value,
     position: $('f-position').value,
     initialAviator: $('f-initial').checked,
+    includeCpc: $('f-cpc').checked,
     extraCc: $('f-cc').value.trim()
   };
   if (!f.date || !f.name || !f.aircraft || !f.position) {
